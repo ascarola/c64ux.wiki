@@ -1,0 +1,355 @@
+# Commands
+
+C64UX provides a full set of shell commands for file management, system information, disk I/O, REU persistence, and personalization. Commands are entered at the shell prompt and are case-insensitive.
+
+---
+
+## File Operations
+
+### LS
+
+List all files in the RAM filesystem.
+
+```
+LS
+```
+
+Displays the filename, size, and creation date for each entry in the directory table.
+
+---
+
+### STAT
+
+Show detailed metadata for a specific file.
+
+```
+STAT <filename>
+```
+
+Displays the file's name, start address in memory, size in bytes, creation date, and creation time.
+
+---
+
+### CAT
+
+Display the contents of a RAM file to the screen.
+
+```
+CAT <filename>
+```
+
+Outputs the file's text content directly to the console.
+
+---
+
+### WRITE
+
+Create a new RAM-resident text file with a single line of content.
+
+```
+WRITE <filename> <content>
+```
+
+Creates a new directory entry and stores the provided text in the RAM heap.
+
+---
+
+### NANO
+
+Open the built-in multi-line text editor. See also: [Nano Editor](Nano-Editor)
+
+```
+NANO <filename>
+```
+
+- Opens an existing file for editing, or creates a new one if it does not exist
+- If the file exists, its current contents are displayed before editing begins
+- Enter text line by line
+- Type a single `.` on its own line to save and exit
+- Lines are stored with CR (`$0D`) separators
+
+---
+
+### RM
+
+Delete one or more files from the RAM filesystem.
+
+```
+RM <filename>
+RM <prefix>*
+```
+
+Supports prefix wildcards. For example, `RM TEST*` deletes all files whose names begin with `TEST`.
+
+---
+
+### CP
+
+Copy a RAM file to a new RAM file.
+
+```
+CP <source> <destination>
+```
+
+Creates a new directory entry and duplicates the source file's content in the heap.
+
+---
+
+### MV
+
+Rename a RAM file.
+
+```
+MV <oldname> <newname>
+```
+
+Updates the directory entry's filename without moving data in memory.
+
+---
+
+## Disk I/O
+
+### SAVE
+
+Save a RAM file to disk in SEQ format. See also: [Disk Bridging](Disk-Bridging)
+
+```
+SAVE <filename>
+SAVE <device>:<filename>
+```
+
+- Writes the file to the currently selected disk drive as a sequential (SEQ) file
+- Uses streamed KERNAL I/O
+- An optional device number (8–11) overrides the default drive for this operation
+
+---
+
+### LOAD
+
+Load a SEQ file from disk into the RAM filesystem. See also: [Disk Bridging](Disk-Bridging)
+
+```
+LOAD <filename>
+LOAD <device>:<filename>
+```
+
+- Reads a sequential file from disk and creates or updates a RAM directory entry
+- File data is streamed directly into the RAM heap
+- An optional device number overrides the default drive
+
+---
+
+### DRIVE
+
+Show or set the default disk device. See also: [Disk Bridging](Disk-Bridging)
+
+```
+DRIVE
+DRIVE <8–11>
+```
+
+- With no argument, displays the current default device number
+- With an argument, sets the default drive used by `SAVE`, `LOAD`, `DOS`, and directory operations
+
+---
+
+### DOS
+
+Send a raw Commodore DOS command to the active disk drive.
+
+```
+DOS <command>
+```
+
+Passes the command string directly to the drive's command channel. Useful for operations like formatting, scratching disk files, or reading the drive error channel.
+
+---
+
+## REU Persistence
+
+These commands require a RAM Expansion Unit. Systems without an REU continue to function normally — these commands will simply report that no REU is detected. See also: [REU Persistence](REU-Persistence)
+
+### SAVEREU
+
+Save the entire RAM filesystem (directory table and heap) to the REU via DMA.
+
+```
+SAVEREU
+```
+
+---
+
+### LOADREU
+
+Restore the RAM filesystem from a previously saved REU image.
+
+```
+LOADREU
+```
+
+---
+
+### WIPEREU
+
+Clear the REU-stored filesystem image.
+
+```
+WIPEREU
+```
+
+---
+
+## User & Session
+
+### PASSWD
+
+Change the current user's password.
+
+```
+PASSWD
+```
+
+Prompts for the current password, then the new password. Updated credentials are saved to disk.
+
+---
+
+### WHOAMI
+
+Display the currently logged-in username.
+
+```
+WHOAMI
+```
+
+---
+
+### PWD
+
+Show the current working path.
+
+```
+PWD
+```
+
+Displays `/HOME/<username>` based on the logged-in user.
+
+---
+
+## System Information
+
+### MEM
+
+Show free BASIC memory available to the system.
+
+```
+MEM
+```
+
+---
+
+### DATE
+
+Display the current session date.
+
+```
+DATE
+```
+
+The date is set during login and maintained for the session.
+
+---
+
+### TIME
+
+Display the current session time.
+
+```
+TIME
+```
+
+Time auto-advances based on the KERNAL jiffy timer.
+
+---
+
+### UPTIME
+
+Show how long the system has been running since boot.
+
+```
+UPTIME
+```
+
+Displays uptime in `DAYS HH:MM:SS` format. Tracks midnight rollovers accurately.
+
+---
+
+### UNAME
+
+Show system and version information.
+
+```
+UNAME
+```
+
+---
+
+### VERSION
+
+Show version and build information.
+
+```
+VERSION
+```
+
+Alias: `VER`
+
+---
+
+## Display & Personalization
+
+### THEME
+
+View or change the system color theme. See also: [Themes](Themes)
+
+```
+THEME
+THEME <name>
+```
+
+Available themes: `NORMAL`, `DARK`, `GREEN`
+
+Themes control the border, background, and text colors. The theme resets to `NORMAL` on each program launch.
+
+---
+
+### CLEAR
+
+Clear the screen.
+
+```
+CLEAR
+```
+
+Alias: `CLS`
+
+---
+
+### HELP
+
+Show all available commands with brief descriptions. Output is paged for readability.
+
+```
+HELP
+```
+
+---
+
+## Exiting
+
+### EXIT
+
+Return control to Commodore BASIC.
+
+```
+EXIT
+```
