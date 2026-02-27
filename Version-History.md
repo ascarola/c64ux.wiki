@@ -4,6 +4,40 @@ This page documents all released versions of C64UX. Pre-built binaries for each 
 
 ---
 
+## v0.7.3 — RESET Command
+
+**Released:** February 27, 2026
+
+### New Features
+
+- **RESET command** — Clears the entire RAM filesystem and reclaims all heap space after a confirmation prompt (`WARNING: ALL RAM FILES WILL BE LOST. TYPE Y TO CONFIRM:`). Provides a way to recover from heap exhaustion caused by repeated edits and deletions without restarting C64UX entirely. Typing anything other than `Y` aborts with no changes.
+
+---
+
+## v0.7.2 — Dead Code Cleanup
+
+**Released:** February 27, 2026
+
+### Internal Improvements
+
+- Removed unreachable dead code in `cmd_mem` — after `print_free_mem_line` was extracted as a reusable subroutine, the original inline implementation (~24 lines) was never removed. The dead block has been deleted; behavior of the `MEM` command is unchanged.
+
+---
+
+## v0.7.1 — Password Obfuscation
+
+**Released:** February 27, 2026
+
+### Security Fix
+
+- **Password obfuscation in CONFIG file** — The password is now XOR-obfuscated (key `$A5`) before being written to the `CONFIG` SEQ file on disk, and deobfuscated on read. Prevents the password from appearing as readable ASCII when the file is inspected from another program. The in-memory representation remains plaintext.
+
+### Upgrade Note
+
+The CONFIG file format changed in this release. Users upgrading from v0.7 must delete their existing `CONFIG` file from disk. C64UX will prompt for a new username and password on first launch.
+
+---
+
 ## v0.7 — Themes, Login, and a Proper Boot Sequence
 
 **Released:** February 9, 2026
