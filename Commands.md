@@ -107,6 +107,18 @@ Updates the directory entry's filename without moving data in memory.
 
 ---
 
+### RESET
+
+Clear the entire RAM filesystem and reclaim all heap space.
+
+```
+RESET
+```
+
+Prompts `WARNING: ALL RAM FILES WILL BE LOST. TYPE Y TO CONFIRM:` before proceeding. Type `Y` and press RETURN to confirm, or any other input to abort with no changes. Useful when heap space has been exhausted by repeated edits and deletions without a full restart.
+
+---
+
 ## Disk I/O
 
 ### SAVE
