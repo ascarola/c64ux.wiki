@@ -28,7 +28,7 @@ The default Commodore 64 color scheme.
 | Background | Blue       |
 | Text       | Light blue |
 
-This is the standard look familiar to any C64 user. The theme is applied automatically on every program launch.
+This is the standard look familiar to any C64 user.
 
 ### DARK
 
@@ -54,7 +54,7 @@ A monochrome terminal aesthetic inspired by classic green-phosphor CRT monitors.
 
 ## Behavior
 
-- **Reset on launch:** The theme resets to `NORMAL` each time C64UX is loaded and run. Theme selection is not persisted across sessions.
+- **Persisted across sessions:** As of v0.8, the selected theme is saved to the CONFIG file on disk whenever the theme is changed or the user exits with `EXIT`. On the next launch, the saved theme is restored automatically after login.
 - **Applied after banner:** Themes are applied after the boot sequence and banner are displayed. This prevents PETSCII control codes in the banner from conflicting with the selected color values.
 - **Immediate effect:** Switching themes takes effect instantly — the border, background, and text colors update as soon as the command is entered.
 

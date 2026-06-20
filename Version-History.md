@@ -4,6 +4,39 @@ This page documents all released versions of C64UX. Pre-built binaries for each 
 
 ---
 
+## v0.8 — Persistence, Safety, and Polish
+
+**Released:** June 20, 2026
+
+This release focuses on correctness, safety, and quality-of-life improvements across the shell, filesystem, editor, and authentication subsystems.
+
+### New Features
+
+- **Theme persistence** — The selected theme is saved to the CONFIG file on theme change or `EXIT`, and restored automatically on the next launch. No more resetting to NORMAL on every run.
+- **Date persistence** — The session date is saved to the CONFIG file and restored on subsequent launches, eliminating the need to re-enter the date every session.
+- **WRITE overwrites** — `WRITE` now replaces the content of an existing file instead of rejecting it with a "FILE EXISTS" error.
+- **Confirmation prompts for destructive wildcard operations** — `RM *` (and any prefix wildcard) now prompts `DELETE MATCHING FILES? (Y/N):` before deleting. `WIPEREU` also prompts before clearing the REU image.
+
+### Bug Fixes
+
+- **BUG-01 — Lowercase input** — Commands entered in lowercase or shifted PETSCII (VICE `SHIFT+CBM` mode) are now correctly normalized to uppercase via `normalize_cmd`, which converts only the command keyword and leaves argument text unchanged.
+- **BUG-04 — NANO heap overflow** — Writing past the heap ceiling (`$A000`) in the NANO editor now prints `OUT OF RAM HEAP SPACE.` and aborts instead of silently corrupting memory.
+- **BUG-05 — WRITE heap overflow** — Same heap ceiling protection added to `WRITE`.
+- **BUG-06 — Boot delay timing** — The `boot_delay` routine now uses a correct two-byte jiffy comparison, preventing timing glitches when the low byte wraps during the delay.
+- **BUG-07 — Date auto-advance day** — `inc_date_str` now increments the day field (`YYYY-MM-DD[8]`) instead of the first character of the month field.
+
+### Internal Improvements
+
+- **DQ-02 — CP destination-exists check** — `CP` now checks whether the destination filename already exists before allocating heap space, and prints `FILE EXISTS` if so.
+- **DQ-03 — MV source-first check** — `MV` now verifies the source file exists before checking the destination, giving accurate error messages in all cases.
+- **DQ-05 — DOS channel cleanup** — Removed a spurious `CLRCHN` call in the `DOS @$` directory listing path that was corrupting the active I/O state.
+- **DQ-08 — Section comment numbering** — Source file section headers renumbered correctly.
+- **DQ-09 — @try_nano label** — Missing colon on `@try_nano:` label fixed.
+- **DQ-11 — LS empty filesystem** — `LS` on an empty filesystem now prints `NO FILES` instead of a blank line.
+- **DQ-13 — fs_init clear loop** — Directory table zeroing in `fs_init` now uses a pointer-based loop that correctly clears all `DIR_ENTRY_SIZE` bytes per entry regardless of entry size.
+
+---
+
 ## v0.7.3 — RESET Command
 
 **Released:** February 27, 2026

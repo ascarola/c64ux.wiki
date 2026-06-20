@@ -2,7 +2,7 @@
 
 C64UX is structured as a set of cleanly separated subsystems, all written in 6502 assembly and assembled as a single file (`c64ux.asm`) using ACME. The system runs within the Commodore 64's standard memory map, relies exclusively on KERNAL routines for all I/O, and requires no ROM patching.
 
-This page describes the high-level design, memory layout, subsystem responsibilities, and data flow — all sourced directly from the v0.7 codebase.
+This page describes the high-level design, memory layout, subsystem responsibilities, and data flow — all sourced directly from the v0.8 codebase.
 
 ---
 
@@ -80,13 +80,15 @@ Performs staged initialization with timed status messages (approximately 0.3 sec
 
 ### Authentication (`setup`, `login_prompt`, `load_config`, `save_config`)
 
-On first run (no `CONFIG` file found on disk), prompts for username and password with confirmation, then saves credentials to a SEQ file named `CONFIG` on the default drive using `@:CONFIG,S,W`. On subsequent runs, loads `CONFIG,S,R` and authenticates the user. Fields are CR-delimited within the SEQ file. Three failed attempts jump to the BASIC warm start at `$A474`. Maximum username and password length is 15 characters (16 bytes including null terminator).
+On first run (no `CONFIG` file found on disk), prompts for username, password, session date, and session time, then saves credentials to a SEQ file named `CONFIG` on the default drive using `@:CONFIG,S,W`. On subsequent runs, loads `CONFIG,S,R`, restores the saved theme and date, and authenticates the user. Three failed attempts jump to the BASIC warm start at `$A474`. Maximum username and password length is 15 characters (16 bytes including null terminator).
+
+The CONFIG file format is four CR-delimited fields: (1) username (plain text), (2) password (XOR-obfuscated, key `$A5`), (3) theme digit (`0`=NORMAL, `1`=DARK, `2`=GREEN), (4) session date (`YYYY-MM-DD`). The theme and date fields are written by `save_config`, which is called by `cmd_theme` on theme change and by `cmd_exit` on `EXIT`. If the CONFIG file contains only two fields (older format), the optional fields are simply absent — `READST` bit 6 (EOI) is used to detect end of file so reading stops gracefully.
 
 ### Console (`main_loop`, `exec_cmd`, `read_line`)
 
-The main shell loop: prints the prompt (`USERNAME@C64UX:% `), reads a line into `LINEBUF` with backspace support, normalizes input to uppercase, and dispatches through a chain of `is_*` command matchers. Each matcher checks `LINEBUF` character by character and returns carry set on match. The dispatch chain tests all commands in a fixed order; if none match, the unknown command message is printed.
+The main shell loop: prints the prompt (`USERNAME@C64UX:% `), reads a line into `LINEBUF` with backspace support, normalizes the command keyword to uppercase, and dispatches through a chain of `is_*` command matchers. Each matcher checks `LINEBUF` character by character and returns carry set on match. The dispatch chain tests all commands in a fixed order; if none match, the unknown command message is printed.
 
-Input normalization handles two PETSCII case variants: lowercase `$61–$7A` (subtract `$20`) and shifted uppercase `$C1–$DA` (subtract `$80`), both converting to standard uppercase `$41–$5A`.
+Input normalization (`normalize_cmd`) scans `LINEBUF` up to the first space or null, converting two PETSCII case variants to standard uppercase: lowercase `$61–$7A` (subtract `$20`) and shifted uppercase `$C1–$DA` (subtract `$80`). Only the command keyword is normalized; argument text is left unchanged.
 
 ### Filesystem (`fs_init`, `cmd_ls`, `cmd_stat`, `cmd_cat`, `cmd_write`, `cmd_rm`, `cmd_cp`, `cmd_mv`)
 
@@ -126,7 +128,7 @@ Three themes are stored as lookup tables indexed by `theme_mode` (0=NORMAL, 1=DA
 | DARK | 0 (black) | 0 (black) | 15 (light gray) |
 | GREEN | 0 (black) | 0 (black) | 5 (green) |
 
-`theme_mode` is reset to 0 on every `RUN`. Theme is applied after the banner to prevent PETSCII color control codes (used for white text in the banner) from overriding the selected colors.
+`theme_mode` is loaded from the CONFIG file after authentication (defaults to 0 if not present) and applied after the banner to prevent PETSCII color control codes from overriding the selected colors. `cmd_theme` calls `save_config` after a theme change so the selection is written back to disk immediately. `cmd_exit` also calls `save_config` before returning to BASIC.
 
 ---
 

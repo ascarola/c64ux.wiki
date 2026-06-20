@@ -2,7 +2,7 @@
 
 **C64UX** is a Unix-inspired shell written entirely in 6502 assembly for the Commodore 64. It combines a RAM-resident filesystem, a nano-style text editor, Commodore DOS integration, disk bridging, optional REU support, user authentication, and theming into a minimalist yet surprisingly capable retro system environment.
 
-**Current version:** v0.7
+**Current version:** v0.8
 **Author:** Anthony Scarola
 
 ---
@@ -56,7 +56,7 @@ Bridge files between the RAM filesystem and Commodore disk drives (devices 8–1
 On systems equipped with a RAM Expansion Unit, `SAVEREU` and `LOADREU` use DMA to snapshot and restore the entire RAM filesystem — directory table and heap — without any disk I/O.
 
 ### Login & Themes
-v0.7 introduced user authentication with disk-persisted credentials and three color themes (`NORMAL`, `DARK`, `GREEN`) selectable via the `THEME` command.
+v0.7 introduced user authentication with disk-persisted credentials and three color themes (`NORMAL`, `DARK`, `GREEN`) selectable via the `THEME` command. As of v0.8, the selected theme and session date are saved to the CONFIG file and restored automatically on the next launch — no re-entry required.
 
 ---
 
@@ -68,7 +68,7 @@ v0.7 introduced user authentication with disk-persisted credentials and three co
 | `LS` | List RAM filesystem files |
 | `STAT` | Show detailed file metadata |
 | `CAT` | Display file contents |
-| `WRITE` | Create a new RAM text file |
+| `WRITE` | Create or overwrite a RAM text file |
 | `NANO` | Edit or create a file (multi-line editor) |
 | `RM` | Delete files (supports prefix wildcards) |
 | `CP` | Copy a RAM file |

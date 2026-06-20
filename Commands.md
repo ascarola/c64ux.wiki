@@ -44,13 +44,13 @@ Outputs the file's text content directly to the console.
 
 ### WRITE
 
-Create a new RAM-resident text file with a single line of content.
+Create or overwrite a RAM-resident text file with a single line of content.
 
 ```
 WRITE <filename> <content>
 ```
 
-Creates a new directory entry and stores the provided text in the RAM heap.
+If a file with the given name already exists, its content is replaced in-place. Otherwise, a new directory entry is created and the provided text is stored in the RAM heap.
 
 ---
 
@@ -79,7 +79,7 @@ RM <filename>
 RM <prefix>*
 ```
 
-Supports prefix wildcards. For example, `RM TEST*` deletes all files whose names begin with `TEST`.
+Supports prefix wildcards. For example, `RM TEST*` deletes all files whose names begin with `TEST`. When a wildcard pattern is used, a confirmation prompt (`DELETE MATCHING FILES? (Y/N):`) is shown before any files are deleted. Type `Y` to proceed or any other input to abort.
 
 ---
 
@@ -209,6 +209,8 @@ Clear the REU-stored filesystem image.
 WIPEREU
 ```
 
+Prompts for confirmation before proceeding. Type `Y` to wipe the REU image or any other input to abort.
+
 ---
 
 ## User & Session
@@ -330,7 +332,7 @@ THEME <name>
 
 Available themes: `NORMAL`, `DARK`, `GREEN`
 
-Themes control the border, background, and text colors. The theme resets to `NORMAL` on each program launch.
+Themes control the border, background, and text colors. The selected theme is automatically saved to the CONFIG file on disk (on theme change or `EXIT`) and restored on the next launch.
 
 ---
 
@@ -360,8 +362,10 @@ HELP
 
 ### EXIT
 
-Return control to Commodore BASIC.
+Save the current configuration and return control to Commodore BASIC.
 
 ```
 EXIT
 ```
+
+Before returning to BASIC, `EXIT` saves the current theme and session date to the CONFIG file so they are restored on the next launch.

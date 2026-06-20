@@ -1,6 +1,6 @@
 # Boot Sequence and Login
 
-C64UX v0.7 introduced a structured, system-style boot process followed by user authentication. The boot sequence initializes all subsystems in order, then hands off to the login flow before the user reaches the shell prompt.
+C64UX v0.7 introduced a structured, system-style boot process followed by user authentication. The boot sequence initializes all subsystems in order, then hands off to the login flow before the user reaches the shell prompt. (Updated in v0.8 — see Subsequent Runs for changes to the post-login setup flow.)
 
 ---
 
@@ -17,7 +17,7 @@ When C64UX is loaded and run, it performs a staged initialization that mirrors t
 7. **`LOADING DEVICE DRIVERS`** — Device driver initialization
 8. **`MOUNTING /DEV/DISK (DEVICE 8)`** — The default disk device is mounted
 
-Once all eight steps have completed, the current theme is applied, the screen is cleared, and the C64UX banner is displayed — providing a clean transition into the setup or login prompt.
+Once all eight steps have completed, the screen is cleared and the C64UX banner is displayed — providing a clean transition into the setup or login prompt. The theme is applied after login, once the CONFIG file has been loaded and the saved theme value is known.
 
 ---
 
@@ -38,10 +38,13 @@ The credentials are saved to disk as a SEQ configuration file named `CONFIG` so 
 
 ### Subsequent Runs
 
-On later launches, C64UX automatically loads the stored credentials from the `CONFIG` file on the default drive. The user is then prompted for the session date and time, followed by a login prompt:
+On later launches, C64UX automatically loads the stored credentials from the `CONFIG` file on the default drive. As of v0.8, the CONFIG file also stores the previously selected theme and session date, so the user is only prompted for the session time before logging in:
 
-1. Enter your **username**
-2. Enter your **password**
+1. Enter the **session time** (`HH:MM:SS` format)
+2. Enter your **username**
+3. Enter your **password**
+
+The saved theme is applied after authentication, and the saved date is restored automatically — no re-entry needed.
 
 If authentication succeeds, the user enters the shell with a personalized prompt displaying their username.
 
@@ -55,7 +58,14 @@ The login system enforces a three-attempt limit. If the user fails to authentica
 
 Credentials are stored in a **SEQ file** named `CONFIG` on the default disk device. The file is created automatically during the first-run setup and updated whenever the user changes their password via the `PASSWD` command.
 
-The file format is straightforward: the username is written first, followed by a CR (`$0D`), then the password, followed by another CR. Credentials are stored in plain form — this is by design, given the constraints of the platform.
+The file format is four CR-delimited fields:
+
+1. **Username** — plain text
+2. **Password** — XOR-obfuscated with key `$A5` (prevents casual plaintext inspection; not cryptographic security)
+3. **Theme digit** — ASCII digit `0`, `1`, or `2` (NORMAL, DARK, GREEN)
+4. **Session date** — `YYYY-MM-DD` string
+
+Fields were added in stages across releases. v0.7 introduced username + password. v0.7.1 added password obfuscation. v0.8 added theme and date fields. If the theme and date fields are absent (old CONFIG file), C64UX defaults to NORMAL and prompts for the date at setup time.
 
 ---
 
@@ -67,7 +77,7 @@ Once authenticated, the user enters the shell with the following session state e
 - **Working path** is set to `/HOME/<username>` (shown via `PWD`)
 - **Session date and time** are initialized from the values entered during setup; time auto-advances via the KERNAL jiffy timer
 - **Default disk device** is active (device 8) for `SAVE`, `LOAD`, and `DOS` commands
-- **Theme** is set to `NORMAL` (can be changed with the [THEME](Themes) command)
+- **Theme** is restored from the CONFIG file (defaults to `NORMAL` if not saved); can be changed with the [THEME](Themes) command
 
 From here, all [Commands](Commands) are available.
 

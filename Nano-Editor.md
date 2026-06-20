@@ -75,7 +75,7 @@ THIS IS LINE THREE
 
 - There is no in-place cursor movement — editing is line-by-line and append-only
 - Editing an existing file replaces its contents rather than inserting into them
-- The maximum file size is constrained by available heap space in the [RAM Filesystem](RAM-Filesystem)
+- File size is limited by available heap space; attempting to write past the heap ceiling (`$A000`) is detected and prints `OUT OF RAM HEAP SPACE.` rather than silently corrupting memory
 - There is no undo — once `.` is entered, the new content is saved immediately
 
 ---
