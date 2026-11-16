@@ -76,7 +76,7 @@ Once loaded, type `RUN` to launch C64UX.
 
 After assembling, verify the output:
 
-1. **File size** — The `.prg` file should be a reasonable size for a single-file 6502 program (typically under 16KB)
+1. **File size** — The `.prg` file is about 16 KB as of v0.9. The build fails with `C64UX code/data overlaps FS_HEAP_BASE heap area` if the program would grow into the heap at `$6000`
 2. **Load address** — The first two bytes of the `.prg` are the load address in little-endian format; for a standard BASIC-area program this is typically `$0801`
 3. **Test run** — Launch in VICE and confirm the boot sequence completes and the login prompt appears
 

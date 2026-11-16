@@ -81,6 +81,8 @@ RM <prefix>*
 
 Supports prefix wildcards. For example, `RM TEST*` deletes all files whose names begin with `TEST`. When a wildcard pattern is used, a confirmation prompt (`DELETE MATCHING FILES? (Y/N):`) is shown before any files are deleted. Type `Y` to proceed or any other input to abort.
 
+The deleted file's heap space is reclaimed: later files slide down to close the gap (v0.9). `MEM` shows the space freed.
+
 ---
 
 ### CP
@@ -115,7 +117,7 @@ Clear the entire RAM filesystem and reclaim all heap space.
 RESET
 ```
 
-Prompts `WARNING: ALL RAM FILES WILL BE LOST. TYPE Y TO CONFIRM:` before proceeding. Type `Y` and press RETURN to confirm, or any other input to abort with no changes. Useful when heap space has been exhausted by repeated edits and deletions without a full restart.
+Prompts `WARNING: ALL RAM FILES WILL BE LOST. TYPE Y TO CONFIRM:` before proceeding. Type `Y` and press RETURN to confirm, or any other input to abort with no changes. As of v0.9, deleting and overwriting files reclaims their space automatically, so `RESET` is only needed to start over with an empty filesystem.
 
 ---
 
@@ -133,6 +135,9 @@ SAVE <device>:<filename>
 - Writes the file to the currently selected disk drive as a sequential (SEQ) file
 - Uses streamed KERNAL I/O
 - An optional device number (8–11) overrides the default drive for this operation
+- If the file already exists on disk, prompts `FILE EXISTS. OVERWRITE? (Y/N):` — `Y` scratches the old file and saves again (v0.9)
+- Reports `SAVED TO DISK.` only after the drive confirms; otherwise shows the drive's error (v0.9)
+- Wildcards (`*`, `?`) are not allowed in the disk filename
 
 ---
 
@@ -146,8 +151,9 @@ LOAD <device>:<filename>
 ```
 
 - Reads a sequential file from disk and creates or updates a RAM directory entry
-- File data is streamed directly into the RAM heap
+- File data is streamed directly into the RAM heap; when replacing an existing RAM file, the old copy's space is reclaimed (v0.9)
 - An optional device number overrides the default drive
+- If the file can't be opened, shows the drive's status (e.g. `62, FILE NOT FOUND,00,00`) (v0.9)
 
 ---
 
@@ -223,7 +229,7 @@ Change the current user's password.
 PASSWD
 ```
 
-Prompts for the current password, then the new password. Updated credentials are saved to disk.
+Prompts for a new password, then asks for it again to confirm. Input is masked with `*` (v0.9) and limited to 15 characters. Updated credentials are saved to disk.
 
 ---
 
@@ -253,11 +259,21 @@ Displays `/HOME/<username>` based on the logged-in user.
 
 ### MEM
 
-Show free BASIC memory available to the system.
+Show RAM filesystem usage (v0.9).
 
 ```
 MEM
 ```
+
+Example output:
+
+```
+HEAP USED: 10 BYTES
+HEAP FREE: 16374 BYTES
+FILES:     2 OF 8
+```
+
+The heap spans `$6000`–`$9FFF` (16,384 bytes). Before v0.9, `MEM` reported free BASIC memory, which C64UX doesn't use.
 
 ---
 

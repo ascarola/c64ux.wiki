@@ -48,7 +48,7 @@ When `NANO` is called on a file that already exists in the RAM filesystem, the e
 Create a new file called `NOTES`:
 
 ```
-/HOME/TONY> NANO NOTES
+TONY@C64UX:% NANO NOTES
 ```
 
 The editor opens. Enter some text:
@@ -63,7 +63,7 @@ THIS IS LINE THREE
 The file `NOTES` is now saved in the RAM filesystem with three lines. View it with:
 
 ```
-/HOME/TONY> CAT NOTES
+TONY@C64UX:% CAT NOTES
 THIS IS LINE ONE
 THIS IS LINE TWO
 THIS IS LINE THREE
@@ -77,6 +77,7 @@ THIS IS LINE THREE
 - Editing an existing file replaces its contents rather than inserting into them
 - File size is limited by available heap space; attempting to write past the heap ceiling (`$A000`) is detected and prints `OUT OF RAM HEAP SPACE.` rather than silently corrupting memory
 - There is no undo — once `.` is entered, the new content is saved immediately
+- Editing an existing file writes the new content at the top of the heap, then frees the old copy (v0.9); if the heap fills mid-edit, the original file is left unchanged
 
 ---
 

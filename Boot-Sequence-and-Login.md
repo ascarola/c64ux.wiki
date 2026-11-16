@@ -15,7 +15,9 @@ When C64UX is loaded and run, it performs a staged initialization that mirrors t
 5. **`DETECTING HARDWARE`** — Hardware detection begins
 6. **`REU: DETECTED`** or **`REU: NOT FOUND`** — The system performs a DMA round-trip test to check for a RAM Expansion Unit
 7. **`LOADING DEVICE DRIVERS`** — Device driver initialization
-8. **`MOUNTING /DEV/DISK (DEVICE 8)`** — The default disk device is mounted
+8. **`MOUNTING /DEV/DISK (DEVICE n)`** — The default disk device is mounted (shows the current default drive as of v0.9)
+
+Press any key during boot to skip the remaining delays (v0.9). A SPACE used to skip is discarded; any other key is kept as type-ahead for the first prompt.
 
 Once all eight steps have completed, the screen is cleared and the C64UX banner is displayed — providing a clean transition into the setup or login prompt. The theme is applied after login, once the CONFIG file has been loaded and the saved theme value is known.
 
@@ -30,7 +32,7 @@ After the boot sequence completes, C64UX requires the user to authenticate befor
 On the very first launch (when no `CONFIG` file exists on the default disk device), C64UX runs a full interactive setup:
 
 1. Enter a **username** (max 15 characters)
-2. Enter a **password** (max 15 characters, with confirmation)
+2. Enter a **password** (max 15 characters, with confirmation; masked with `*` as of v0.9)
 3. Enter the **session date** (`YYYY-MM-DD` format)
 4. Enter the **session time** (`HH:MM:SS` format)
 
@@ -42,7 +44,7 @@ On later launches, C64UX automatically loads the stored credentials from the `CO
 
 1. Enter the **session time** (`HH:MM:SS` format)
 2. Enter your **username**
-3. Enter your **password**
+3. Enter your **password** (masked with `*`)
 
 The saved theme is applied after authentication, and the saved date is restored automatically — no re-entry needed.
 

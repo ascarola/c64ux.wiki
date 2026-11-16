@@ -2,7 +2,7 @@
 
 C64UX is structured as a set of cleanly separated subsystems, all written in 6502 assembly and assembled as a single file (`c64ux.asm`) using ACME. The system runs within the Commodore 64's standard memory map, relies exclusively on KERNAL routines for all I/O, and requires no ROM patching.
 
-This page describes the high-level design, memory layout, subsystem responsibilities, and data flow — all sourced directly from the v0.8 codebase.
+This page describes the high-level design, memory layout, subsystem responsibilities, and data flow — all sourced directly from the v0.9 codebase.
 
 ---
 
@@ -62,13 +62,15 @@ The directory table is a fixed-size array defined by `DIR_MAX` (currently **8** 
 | 12 | Date | 10 bytes | Creation date string `YYYY-MM-DD` |
 | 22 | Time | 8 bytes | Creation time string `HH:MM:SS` |
 
-`DIR_COUNT` tracks the number of active entries. When a file is deleted with `RM`, the table is compacted by shifting subsequent entries down. Heap space is **not** reclaimed — this is a deliberate simplification noted in the source as "leak by design."
+`DIR_COUNT` tracks the number of active entries. When a file is deleted with `RM`, the table is compacted by shifting subsequent entries down, and the file's heap space is reclaimed (see below).
 
 ### Heap
 
 File content is stored in a contiguous heap starting at `FS_HEAP_BASE` (`$6000`). The heap pointer (`fs_heap_lo`/`fs_heap_hi`) tracks the next free byte and advances as files are created or loaded. Text files use CR (`$0D`) as the line separator.
 
-The heap grows upward from `$6000` into available RAM. There is no compaction or garbage collection — deleted file data remains in the heap until the filesystem is reinitialized or the REU image is replaced.
+The heap grows upward from `FS_HEAP_BASE` (`$6000`) to `FS_HEAP_END` (`$A000`, where BASIC ROM begins). An assembly-time `!if` check fails the build if code or data ever grows past `FS_HEAP_BASE`.
+
+As of v0.9, `fs_reclaim` compacts the heap whenever a file is deleted (`RM`) or replaced (`WRITE`, `NANO`, `LOAD`): bytes above the freed block slide down, `fs_heap` drops by the block's length, and every directory entry whose start was above the block is adjusted. Callers record the old block with `fs_mark_old` and call `fs_reclaim` only after the new data has been committed, so a heap-full abort never damages the existing file.
 
 ---
 
@@ -80,13 +82,13 @@ Performs staged initialization with timed status messages (approximately 0.3 sec
 
 ### Authentication (`setup`, `login_prompt`, `load_config`, `save_config`)
 
-On first run (no `CONFIG` file found on disk), prompts for username, password, session date, and session time, then saves credentials to a SEQ file named `CONFIG` on the default drive using `@:CONFIG,S,W`. On subsequent runs, loads `CONFIG,S,R`, restores the saved theme and date, and authenticates the user. Three failed attempts jump to the BASIC warm start at `$A474`. Maximum username and password length is 15 characters (16 bytes including null terminator).
+On first run (no `CONFIG` file found on disk), prompts for username, password, session date, and session time, then saves credentials to a SEQ file named `CONFIG` on the default drive using `@:CONFIG,S,W`. On subsequent runs, loads `CONFIG,S,R`, restores the saved theme and date, and authenticates the user. Three failed attempts jump to the BASIC warm start at `$A474`. Maximum username and password length is 15 characters (16 bytes including null terminator); `read_line_cred` truncates usernames consistently, and passwords are read with `read_line_masked`, which uses `GETIN` and echoes `*` (v0.9).
 
 The CONFIG file format is four CR-delimited fields: (1) username (plain text), (2) password (XOR-obfuscated, key `$A5`), (3) theme digit (`0`=NORMAL, `1`=DARK, `2`=GREEN), (4) session date (`YYYY-MM-DD`). The theme and date fields are written by `save_config`, which is called by `cmd_theme` on theme change and by `cmd_exit` on `EXIT`. If the CONFIG file contains only two fields (older format), the optional fields are simply absent — `READST` bit 6 (EOI) is used to detect end of file so reading stops gracefully.
 
 ### Console (`main_loop`, `exec_cmd`, `read_line`)
 
-The main shell loop: prints the prompt (`USERNAME@C64UX:% `), reads a line into `LINEBUF` with backspace support, normalizes the command keyword to uppercase, and dispatches through a chain of `is_*` command matchers. Each matcher checks `LINEBUF` character by character and returns carry set on match. The dispatch chain tests all commands in a fixed order; if none match, the unknown command message is printed.
+The main shell loop: prints the prompt (`USERNAME@C64UX:% `), reads a line into `LINEBUF` via KERNAL `CHRIN` (the screen editor handles DEL and cursor keys), normalizes the command keyword to uppercase, and dispatches through a chain of `is_*` command matchers. Each matcher checks `LINEBUF` character by character and returns carry set on match. The dispatch chain tests all commands in a fixed order; if none match, the unknown command message is printed.
 
 Input normalization (`normalize_cmd`) scans `LINEBUF` up to the first space or null, converting two PETSCII case variants to standard uppercase: lowercase `$61–$7A` (subtract `$20`) and shifted uppercase `$C1–$DA` (subtract `$80`). Only the command keyword is normalized; argument text is left unchanged.
 
@@ -104,6 +106,8 @@ The nano editor maintains state in dedicated variables: `nano_existing` (new vs.
 
 All disk operations use streamed KERNAL I/O. Filenames are expanded in the `DOSFNAME` buffer (20 bytes) by appending `,S,W` or `,S,R` for SEQ file access. The global `default_drive` variable (initialized to device 8) is used unless a per-command override is parsed from the `device:filename` syntax. Drive numbers 8–11 are supported.
 
+As of v0.9, `SAVE` and `LOAD` open the command channel (15) with `cmdch_open` *before* the data file, read status with `cmdch_read` after `OPEN` and after `CLOSE`, and close 15 last — on CBM drives, closing channel 15 closes every open file. KERNAL `OPEN` succeeds even when the drive refuses a file, so this is how `62, FILE NOT FOUND`, `63, FILE EXISTS`, and `72, DISK FULL` are detected. `ST` (`$90`) is cleared after each status read because the KERNAL accumulates status bits.
+
 The DOS command passes raw strings to the drive's command channel. Directory listing (`DOS @$`) parses the PRG-format directory stream, handling PETSCII `$A0` shift-space padding and terminating on link pointer zero or EOI.
 
 ### REU (`reu_detect`, `cmd_savereu`, `cmd_loadreu`, `cmd_wipereu`)
@@ -116,7 +120,7 @@ REU detection uses a DMA round-trip test: writes byte `$A5` to REU address `$000
 
 The clock subsystem converts the user-entered time string to jiffies using multi-precision arithmetic (hours × 3600 + minutes × 60 + seconds, then × `TICKS_PER_SEC`), and sets the KERNAL jiffy clock via `SETTIM`. Time display reads the clock via `RDTIM` and converts back through 24-bit division.
 
-Uptime tracking stores the boot-time seconds (`BOOT_SEC_LO/HI`) and monitors the jiffy counter for midnight rollovers by comparing against `LAST_JLO/JMID/JHI`. Day rollovers increment `UP_DAYS_LO/HI`. `TICKS_PER_SEC` is set to 60 (NTSC); PAL systems would need this changed to 50.
+Uptime tracking stores the boot-time seconds (`BOOT_SEC_LO/HI`) and monitors the jiffy counter for midnight rollovers by comparing against `LAST_JLO/JMID/JHI`. Day rollovers increment `UP_DAYS_LO/HI`. `TICKS_PER_SEC` is 60 on both NTSC and PAL: the KERNAL programs CIA #1 Timer A differently for each standard so the jiffy clock runs at ~60 Hz either way (see issue #6).
 
 ### Theming (`apply_theme`, `cmd_theme`)
 
@@ -163,10 +167,10 @@ The `exec_cmd` routine implements a linear dispatch chain. After skipping leadin
 HELP → DOS → ECHO → LS → CAT → STAT → RM → MEM → UNAME → VERSION →
 EXIT → WRITE → WHOAMI → DATE → TIME → UPTIME → PWD → NANO → CLEAR →
 DRIVE → SAVE → LOAD → LOADREU → SAVEREU → WIPEREU → CP → MV →
-PASSWD → THEME → (unknown)
+PASSWD → RESET → THEME → (unknown)
 ```
 
-Multi-word commands like `LOADREU` are tested before shorter prefixes like `LOAD` to prevent false matches. Matchers accept both end-of-line and a trailing space, so arguments can follow the command keyword.
+Matchers require the keyword to be followed by end-of-line or a space, so a shorter keyword like `LOAD` never matches `LOADREU` regardless of order, and arguments can follow the command keyword.
 
 ---
 
@@ -182,7 +186,7 @@ Multi-word commands like `LOADREU` are tested before shorter prefixes like `LOAD
 
 **Volatile by default, persistent by choice.** The RAM filesystem is ephemeral unless the user explicitly saves to disk or REU. This keeps the system simple and predictable.
 
-**Leak by design.** Heap space from deleted files is not reclaimed. This is a deliberate trade-off for simplicity on a system where the entire heap fits in a few kilobytes of RAM. The filesystem can be fully reset by restarting C64UX.
+**Reclaim on delete.** Up to v0.8, heap space from deleted files was never reclaimed ("leak by design"). Since v0.9, deletes and overwrites compact the heap immediately, trading a short memory move for never running out of space due to churn.
 
 ---
 

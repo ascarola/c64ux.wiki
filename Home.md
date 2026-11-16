@@ -2,7 +2,7 @@
 
 **C64UX** is a Unix-inspired shell written entirely in 6502 assembly for the Commodore 64. It combines a RAM-resident filesystem, a nano-style text editor, Commodore DOS integration, disk bridging, optional REU support, user authentication, and theming into a minimalist yet surprisingly capable retro system environment.
 
-**Current version:** v0.8
+**Current version:** v0.9
 **Author:** Anthony Scarola
 
 ---
@@ -44,7 +44,7 @@ No ROM patching is required — C64UX relies exclusively on standard KERNAL rout
 C64UX provides a command-driven interface reminiscent of early Unix systems. The prompt displays the logged-in username and supports familiar commands like `LS`, `CAT`, `CP`, `MV`, `RM`, `PWD`, `UNAME`, and `WHOAMI`.
 
 ### RAM Filesystem
-Files are stored in a contiguous heap in RAM with a fixed-size directory table. Each entry tracks the filename (8 characters), start address, length, and creation date/time. The filesystem is volatile by default but can be persisted via REU or disk.
+Files are stored in a contiguous heap in RAM with a fixed-size directory table. Each entry tracks the filename (8 characters), start address, length, and creation date/time. Space from deleted or overwritten files is reclaimed automatically (v0.9). The filesystem is volatile by default but can be persisted via REU or disk.
 
 ### Built-in Editor
 The `NANO` command opens a multi-line text editor inspired by GNU nano. Enter text line by line, and type a single `.` on its own line to save and exit. Lines are stored with CR (`$0D`) separators.
@@ -81,7 +81,7 @@ v0.7 introduced user authentication with disk-persisted credentials and three co
 | `WIPEREU` | Clear REU filesystem image |
 | `PASSWD` | Change current user password |
 | `THEME` | View or change color theme |
-| `MEM` | Show free BASIC memory |
+| `MEM` | Show RAM filesystem usage |
 | `DATE` | Show session date |
 | `TIME` | Show session time |
 | `UPTIME` | Show system uptime |

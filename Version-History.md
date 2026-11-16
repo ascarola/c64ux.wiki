@@ -4,6 +4,40 @@ This page documents all released versions of C64UX. Pre-built binaries for each 
 
 ---
 
+## v0.9 — Heap Reclaim, Real Drive Status, and Masked Passwords
+
+**Released:** November 15, 2026
+
+This release fixes the long-standing heap leak, makes disk operations report what the drive actually says, and hardens login.
+
+### New Features
+
+- **Heap space is reclaimed** — `RM` (including wildcards) and overwrites via `WRITE`, `NANO`, and `LOAD` now free the old file data. The heap is compacted and later files' directory entries are updated, so space no longer leaks until `RESET`.
+- **SAVE overwrite prompt** — Saving to a filename that already exists on disk asks `FILE EXISTS. OVERWRITE? (Y/N):`. `Y` scratches the old disk file and saves again.
+- **Real drive status for SAVE/LOAD** — `LOAD` of a missing file reports `62, FILE NOT FOUND`; `SAVE` reports success only after the drive confirms (errors such as `72, DISK FULL` are shown).
+- **Masked passwords** — Passwords are echoed as `*` at setup, login, and `PASSWD`.
+- **MEM shows filesystem usage** — Heap used/free and file count, instead of free BASIC memory.
+- **Skippable boot animation** — Press any key during boot to skip the remaining delays.
+
+### Bug Fixes
+
+- **Long passwords** — Passwords longer than 15 characters could never be confirmed at setup (endless mismatch loop). Credentials are now consistently truncated to 15 characters at setup, login, and `PASSWD`.
+- **WRITE overwrite on heap-full** — `WRITE` repointed an existing file at partially written data before checking for space; a heap-full abort now leaves the original file intact.
+- **SAVE false success** — The KERNAL `OPEN` succeeds even when the drive refuses a file, so `SAVE` printed "SAVED" before showing errors like `63, FILE EXISTS`.
+- **Status from the wrong drive** — `SAVE`/`LOAD` error status always came from the default drive, even with a `9:` style device override.
+- **Boot drive line** — `MOUNTING /DEV/DISK` now shows the actual default drive instead of always `DEVICE 8`.
+- **Prompt line endings** — `RM *` and `WIPEREU` results no longer run onto the `Y`/`N` answer line.
+
+### Internal Improvements
+
+- **`fs_reclaim`** — Shared heap-compaction routine; overwrites free the old copy only after the new one is committed.
+- **Command channel handling** — Channel 15 is opened before the data file and closed after it (closing 15 closes all files on CBM drives); KERNAL `ST` is cleared after status reads.
+- **Build-time guard** — Assembly fails if code/data grows past `FS_HEAP_BASE`; the heap ceiling is now the named constant `FS_HEAP_END`.
+- **Dead code** — Unreachable backspace handling removed from `read_line`.
+- **Issue #6 closed (not a bug)** — The KERNAL jiffy clock runs at ~60 Hz on both NTSC and PAL, so `TICKS_PER_SEC = 60` is correct everywhere; source comments updated.
+
+---
+
 ## v0.8 — Persistence, Safety, and Polish
 
 **Released:** June 20, 2026

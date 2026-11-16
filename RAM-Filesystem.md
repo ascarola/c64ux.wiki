@@ -24,13 +24,17 @@ A directory entry contains:
 
 ### Heap
 
-A contiguous block of RAM used for file content storage. When a file is created or loaded, its data is written sequentially into the heap. The heap grows as files are added.
+A contiguous block of RAM (`$6000`–`$9FFF`, 16 KB) used for file content storage. When a file is created or loaded, its data is written sequentially into the heap. The heap grows as files are added and shrinks as they are deleted or replaced.
 
 ---
 
 ## How Files Are Stored
 
 File content is stored as raw bytes in the heap. Text files use CR (`$0D`) as the line separator, consistent with Commodore conventions. When a file is created with `WRITE`, edited with `NANO`, or loaded from disk with `LOAD`, the data is placed into the next available region of the heap and a directory entry is created or updated to point to it.
+
+### Space Reclaim (v0.9)
+
+When a file is deleted with `RM`, or replaced by `WRITE`, `NANO`, or `LOAD`, its old data is removed from the heap: everything above it slides down to close the gap, and the start addresses of the affected directory entries are updated. For overwrites, the new copy is written first and the old one is freed only after the write succeeds, so running out of heap space never damages the existing file.
 
 ---
 
@@ -77,7 +81,7 @@ On systems equipped with a RAM Expansion Unit, the entire filesystem — both th
 
 ## Memory
 
-The `MEM` command reports the amount of free BASIC memory available to the system. This gives a rough indication of how much space remains for file storage, though the actual heap capacity depends on the assembly-time configuration.
+The `MEM` command reports heap bytes used and free, and how many of the `DIR_MAX` directory slots are in use (v0.9).
 
 ---
 

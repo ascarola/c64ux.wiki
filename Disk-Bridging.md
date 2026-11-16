@@ -25,19 +25,22 @@ SAVE <device>:<filename>
 - The file is written to the currently selected default drive
 - An optional device number (8–11) can be specified to override the default for this single operation
 - The file is stored on disk as a SEQ (sequential) file type
+- If a file with that name already exists on disk, C64UX asks `FILE EXISTS. OVERWRITE? (Y/N):`. `Y` scratches the old file and saves again; any other answer aborts (v0.9)
+- Success (`SAVED TO DISK. 00, OK,00,00`) is reported only after the drive confirms the write; errors such as `72, DISK FULL` are shown instead (v0.9)
+- Wildcards (`*`, `?`) are rejected in the disk filename so an overwrite can never scratch other files
 
 ### Example
 
 Save a file called `NOTES` to the default drive:
 
 ```
-/HOME/TONY> SAVE NOTES
+TONY@C64UX:% SAVE NOTES
 ```
 
 Save the same file to device 9 instead:
 
 ```
-/HOME/TONY> SAVE 9:NOTES
+TONY@C64UX:% SAVE 9:NOTES
 ```
 
 ---
@@ -51,22 +54,27 @@ LOAD <filename>
 LOAD <device>:<filename>
 ```
 
-- Creates a new directory entry in the RAM filesystem, or updates an existing one if a file with the same name already exists
+- Creates a new directory entry in the RAM filesystem, or updates an existing one if a file with the same name already exists (the old copy's heap space is reclaimed, v0.9)
 - File data is streamed directly from disk into the RAM heap
 - An optional device number overrides the default drive for this single operation
+- If the drive can't open the file, its status is shown (e.g. `62, FILE NOT FOUND,00,00`) (v0.9)
+
+### Drive Status (v0.9)
+
+The KERNAL `OPEN` call succeeds even when the drive refuses a file, so C64UX reads the drive's command/error channel (15) after opening and again after closing. The status always comes from the drive actually used, including a `9:` style override. Channel 15 is opened before the data file and closed after it, because on CBM drives closing the command channel closes every open file.
 
 ### Example
 
 Load a file called `NOTES` from the default drive:
 
 ```
-/HOME/TONY> LOAD NOTES
+TONY@C64UX:% LOAD NOTES
 ```
 
 Load from device 10:
 
 ```
-/HOME/TONY> LOAD 10:NOTES
+TONY@C64UX:% LOAD 10:NOTES
 ```
 
 ---
@@ -91,14 +99,14 @@ The Commodore 64 supports serial bus devices numbered 8 through 11. Device 8 is 
 Check the current default:
 
 ```
-/HOME/TONY> DRIVE
+TONY@C64UX:% DRIVE
 DEFAULT DRIVE: 8
 ```
 
 Switch to device 9:
 
 ```
-/HOME/TONY> DRIVE 9
+TONY@C64UX:% DRIVE 9
 ```
 
 ---
@@ -123,7 +131,7 @@ This is useful for tasks such as:
 Scratch a file called `OLDFILE` from the disk:
 
 ```
-/HOME/TONY> DOS S0:OLDFILE
+TONY@C64UX:% DOS S0:OLDFILE
 ```
 
 ---
@@ -141,9 +149,9 @@ This means files saved by C64UX can also be read by other Commodore software tha
 C64UX supports up to four disk devices (8, 9, 10, 11) on the serial bus. The per-command device prefix syntax makes it straightforward to work with files across multiple drives without constantly changing the default:
 
 ```
-/HOME/TONY> SAVE 8:BACKUP
-/HOME/TONY> LOAD 9:CONFIG
-/HOME/TONY> DOS S0:TEMP
+TONY@C64UX:% SAVE 8:BACKUP
+TONY@C64UX:% LOAD 9:CONFIG
+TONY@C64UX:% DOS S0:TEMP
 ```
 
 The default drive (set via `DRIVE`) is used whenever no device prefix is specified.
